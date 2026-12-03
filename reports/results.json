@@ -1,0 +1,78 @@
+{
+  "rows": 5000,
+  "churn_rate": 0.2158,
+  "best_model": "Gradient Boosting",
+  "metrics": [
+    {
+      "Model": "Logistic Regression",
+      "Accuracy": 0.771,
+      "Precision": 0.4819,
+      "Recall": 0.8009,
+      "F1-Score": 0.6017,
+      "ROC-AUC": 0.8708,
+      "CV ROC-AUC": 0.8565
+    },
+    {
+      "Model": "Decision Tree",
+      "Accuracy": 0.729,
+      "Precision": 0.4259,
+      "Recall": 0.7315,
+      "F1-Score": 0.5383,
+      "ROC-AUC": 0.794,
+      "CV ROC-AUC": 0.7923
+    },
+    {
+      "Model": "K-Nearest Neighbors",
+      "Accuracy": 0.811,
+      "Precision": 0.7213,
+      "Recall": 0.2037,
+      "F1-Score": 0.3177,
+      "ROC-AUC": 0.7947,
+      "CV ROC-AUC": 0.7944
+    },
+    {
+      "Model": "Random Forest",
+      "Accuracy": 0.823,
+      "Precision": 0.5837,
+      "Recall": 0.6296,
+      "F1-Score": 0.6058,
+      "ROC-AUC": 0.8662,
+      "CV ROC-AUC": 0.8587
+    },
+    {
+      "Model": "Gradient Boosting",
+      "Accuracy": 0.838,
+      "Precision": 0.6731,
+      "Recall": 0.4861,
+      "F1-Score": 0.5645,
+      "ROC-AUC": 0.8721,
+      "CV ROC-AUC": 0.8571
+    }
+  ],
+  "top_features": {
+    "avg_watch_hours_week": 0.1764,
+    "last_login_days": 0.1548,
+    "tenure_months": 0.1485,
+    "payment_failures": 0.1307,
+    "recommendation_click_rate": 0.0729,
+    "age": 0.0461,
+    "support_tickets": 0.0423,
+    "genre_diversity": 0.0327,
+    "downloads_per_month": 0.0292,
+    "num_profiles": 0.0195,
+    "discount_used": 0.0162,
+    "monthly_fee": 0.0123
+  },
+  "risk_counts": {
+    "Low": 3749,
+    "Medium": 720,
+    "High": 531
+  },
+  "roi": {
+    "high_count": 531,
+    "campaign_cost": 1858.5,
+    "revenue_saved": 26764.88,
+    "net_gain": 24906.38,
+    "roi_pct": 1340.1
+  }
+}

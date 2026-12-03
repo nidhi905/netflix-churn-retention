@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Netflix Churn Analytics &amp; Retention Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f4f4f2;--card:#ffffff;--text:#1b1b1b;--muted:#666a70;--line:#e2e2de;--red:#e50914;--green:#2e7d32;--amber:#e09b00;--blue:#1e88e5;--soft:#fdecea;color-scheme:light;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141414;--card:#1f1f1f;--text:#f5f5f1;--muted:#a3a3a3;--line:#333333;--soft:#2b1618;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141414;--card:#1f1f1f;--text:#f5f5f1;--muted:#a3a3a3;--line:#333333;--soft:#2b1618;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.5}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{color:var(--red);font-weight:800;font-size:22px;letter-spacing:2px}
+h1{font-size:17px;margin:0}
+.sub{color:var(--muted);font-size:12px}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+nav button,.btn{border:1px solid var(--line);background:var(--bg);color:var(--text);padding:7px 14px;border-radius:999px;cursor:pointer;font:inherit}
+nav button.on{background:var(--red);border-color:var(--red);color:#fff}
+main{padding:20px 24px;max-width:1280px;margin:0 auto}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.kpis{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin:0 0 4px;font-size:14px}
+.card p.note{margin:0 0 10px;color:var(--muted);font-size:12px}
+.kpi .l{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.kpi .v{font-size:28px;font-weight:700;margin-top:4px}
+.kpi .s{color:var(--muted);font-size:12px}
+.red{color:var(--red)}.green{color:var(--green)}.amber{color:var(--amber)}
+.ch{position:relative;height:280px}
+.tall{height:360px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:12px}
+tr.best td{background:var(--soft);font-weight:600}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:#fff}
+.Low{background:var(--green)}.Medium{background:var(--amber)}.High{background:var(--red)}
+.cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;max-width:380px;align-items:stretch}
+.cm div{padding:14px;border-radius:8px;text-align:center}
+.cm .h{color:var(--muted);font-size:12px;padding:6px}
+.cm .n{font-size:22px;font-weight:700}
+label{display:block;font-size:12px;color:var(--muted);margin:10px 0 2px}
+select,input[type=text]{width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit}
+input[type=range]{width:100%;accent-color:var(--red)}
+.row{display:flex;justify-content:space-between;gap:8px}
+.gauge{height:16px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0}
+.gauge>div{height:100%;background:var(--red);width:0}
+.big{font-size:44px;font-weight:800}
+.tip{background:var(--soft);border-left:4px solid var(--red);padding:10px 14px;border-radius:6px;margin-top:12px}
+.hide{display:none}
+footer{color:var(--muted);font-size:12px;padding:20px 24px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">NETFLIX</span><div><h1>Customer Churn Analytics &amp; Retention Optimization</h1><div class="sub" id="subtitle"></div></div></div>
+  <button class="btn" id="themeBtn" type="button">Toggle theme</button>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<section id="tab-overview">
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <div class="card"><h3>Churned vs retained</h3><p class="note">Share of all customers</p><div class="ch"><canvas id="c_donut"></canvas></div></div>
+    <div class="card"><h3>Churn rate by subscription plan</h3><p class="note">Premium customers leave most often</p><div class="ch"><canvas id="c_plan"></canvas></div></div>
+    <div class="card"><h3>Churn rate by tenure</h3><p class="note">The first months are the riskiest</p><div class="ch"><canvas id="c_tenure"></canvas></div></div>
+    <div class="card"><h3>Churn rate by days since last login</h3><p class="note">Inactivity is an early warning</p><div class="ch"><canvas id="c_login"></canvas></div></div>
+    <div class="card"><h3>Churn rate by payment failures</h3><p class="note">Failed payments cause avoidable churn</p><div class="ch"><canvas id="c_payfail"></canvas></div></div>
+    <div class="card"><h3>Churn rate by country</h3><p class="note">Location matters little</p><div class="ch"><canvas id="c_country"></canvas></div></div>
+  </div>
+</section>
+
+<section id="tab-drivers" class="hide">
+  <div class="grid">
+    <div class="card"><h3>Top feature importances</h3><p class="note">Random Forest: what the model relies on most</p><div class="ch tall"><canvas id="c_imp"></canvas></div></div>
+    <div class="card"><h3>Correlation with churn</h3><p class="note">Red raises churn risk, green lowers it</p><div class="ch tall"><canvas id="c_corr"></canvas></div></div>
+    <div class="card"><h3>Churn rate by support tickets</h3><p class="note">More tickets, more frustration</p><div class="ch"><canvas id="c_tickets"></canvas></div></div>
+    <div class="card"><h3>Churn rate by payment method</h3><p class="note">Gift-card users lack a billing habit</p><div class="ch"><canvas id="c_pm"></canvas></div></div>
+  </div>
+</section>
+
+<section id="tab-models" class="hide">
+  <div class="card" style="margin-bottom:16px"><h3>Model comparison (20% hold-out test set)</h3><p class="note">Best model is selected by ROC-AUC. CV AUC is the 5-fold cross-validation score on training data.</p><div class="scroll" id="metricsTable"></div></div>
+  <div class="grid">
+    <div class="card"><h3>Metrics by model</h3><div class="ch tall"><canvas id="c_metrics"></canvas></div></div>
+    <div class="card"><h3>ROC curves</h3><p class="note">Higher and further left is better</p><div class="ch tall"><canvas id="c_roc"></canvas></div></div>
+    <div class="card"><h3 id="cmTitle">Confusion matrix</h3><p class="note">Test set of 1,000 customers</p><div id="cm"></div><div class="tip" id="cmText"></div></div>
+  </div>
+</section>
+
+<section id="tab-retention" class="hide">
+  <div class="grid">
+    <div class="card"><h3>Customers by risk tier</h3><p class="note">Low below 30%, Medium 30–60%, High 60% or more</p><div class="ch"><canvas id="c_tiers"></canvas></div><div class="scroll" id="tierTable"></div></div>
+    <div class="card"><h3>Churn rate by customer segment</h3><p class="note">K-Means segments named by average risk</p><div class="ch"><canvas id="c_seg"></canvas></div></div>
+    <div class="card" style="grid-column:1/-1"><h3>Customer segments</h3><div class="scroll" id="segTable"></div></div>
+    <div class="card"><h3>Recommended actions (Medium and High risk)</h3><p class="note">Each action targets the cause of risk</p><div class="ch"><canvas id="c_actions"></canvas></div></div>
+    <div class="card"><h3>Campaign ROI simulator</h3><p class="note">Campaign on the High-risk tier. Change the assumptions.</p>
+      <label>Cost per offer: <b id="o_cost"></b></label><input type="range" id="r_cost" min="0.5" max="20" step="0.5">
+      <label>Offer success rate: <b id="o_succ"></b></label><input type="range" id="r_succ" min="0.05" max="0.9" step="0.05">
+      <label>Months of revenue saved: <b id="o_mon"></b></label><input type="range" id="r_mon" min="1" max="24" step="1">
+      <div class="kpis" id="roiKpis" style="margin-top:14px"></div>
+      <div class="ch" style="height:200px"><canvas id="c_roi"></canvas></div></div>
+  </div>
+</section>
+
+<section id="tab-customers" class="hide">
+  <div class="card">
+    <h3>Highest-risk customers</h3><p class="note">Top 300 customers by predicted churn probability, with the recommended retention action</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:10px">
+      <div><label>Risk tier</label><select id="f_tier"><option>All</option><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div><label>Plan</label><select id="f_plan"><option>All</option><option>Basic</option><option>Standard</option><option>Premium</option></select></div>
+      <div><label>Search customer ID</label><input type="text" id="f_q" placeholder="NFX100123"></div>
+    </div>
+    <div class="note" id="custCount"></div>
+    <div class="scroll" id="custTable"></div>
+  </div>
+</section>
+
+<section id="tab-whatif" class="hide">
+  <div class="grid">
+    <div class="card"><h3>Customer profile</h3><p class="note">Change the values to see how churn risk moves</p>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:10px">
+        <div><label>Plan</label><select id="w_plan"></select></div>
+        <div><label>Payment method</label><select id="w_pay"></select></div>
+        <div><label>Country</label><select id="w_country"></select></div>
+        <div><label>Primary device</label><select id="w_device"></select></div>
+      </div>
+      <div id="sliders"></div>
+    </div>
+    <div class="card"><h3>Predicted risk</h3><p class="note">Scored in your browser with the trained Logistic Regression</p>
+      <div class="big" id="w_prob">0%</div><div class="gauge"><div id="w_gauge"></div></div>
+      <div>Risk tier: <span class="badge" id="w_tier"></span></div>
+      <div class="tip" id="w_action"></div>
+      <p class="note" style="margin-top:12px">The Logistic Regression is trained with balanced class weights, so its probabilities run higher than the Gradient Boosting scores used elsewhere. Use it to compare profiles with each other.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Demo dataset of 5,000 customers generated in the structure of public Netflix churn datasets. All results come from the trained models in this repository.</footer>
+
+<script>
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('en-US');
+const money = n => '$' + Math.round(n).toLocaleString('en-US');
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const TABS = [['overview','Overview'],['drivers','Churn drivers'],['models','Models'],['retention','Retention'],['customers','High-risk customers'],['whatif','What-if predictor']];
+let charts = [], roiChart = null, current = 'overview';
+
+function kill(){ charts.forEach(c => c.destroy()); charts = []; roiChart = null; }
+function mk(id, cfg){
+  const c = new Chart($(id), cfg); charts.push(c); return c;
+}
+function setDefaults(){
+  Chart.defaults.color = css('--muted');
+  Chart.defaults.borderColor = css('--line');
+  Chart.defaults.font.family = '-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+}
+function bar(id, obj, color, o){
+  o = o || {};
+  const labels = Object.keys(obj), vals = Object.values(obj);
+  const colors = typeof color === 'function' ? vals.map(color) : color;
+  return mk(id, {type:'bar', data:{labels, datasets:[{data:vals, backgroundColor:colors, borderRadius:4}]},
+    options:{indexAxis:o.h ? 'y' : 'x', responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c => c.raw + (o.unit === undefined ? '%' : o.unit)}}},
+      scales:{[o.h ? 'x' : 'y']:{beginAtZero:true, title:{display:!!o.title, text:o.title || ''}}}}});
+}
+
+/* ---------- overview ---------- */
+function overview(){
+  const k = D.kpi;
+  $('kpis').innerHTML = [
+    ['Customers', fmt(k.customers), 'in the dataset', ''],
+    ['Churn rate', k.churn_rate + '%', fmt(k.churned) + ' customers churned', 'red'],
+    ['Best model ROC-AUC', k.best_auc.toFixed(3), k.best_model + ', accuracy ' + (k.best_acc * 100).toFixed(1) + '%', ''],
+    ['High-risk customers', fmt(k.high_risk), 'need action now', 'amber'],
+    ['Annual revenue lost', money(k.annual_loss), 'from churned customers', 'red']
+  ].map(r => '<div class="card kpi"><div class="l">' + r[0] + '</div><div class="v ' + r[3] + '">' + r[1] + '</div><div class="s">' + r[2] + '</div></div>').join('');
+  mk('c_donut', {type:'doughnut', data:{labels:['Retained','Churned'], datasets:[{data:[D.kpi.customers - D.kpi.churned, D.kpi.churned], backgroundColor:[css('--green'), css('--red')], borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:false, cutout:'62%', plugins:{legend:{position:'bottom'}}}});
+  bar('c_plan', D.eda.plan, [css('--muted'), css('--amber'), css('--red')]);
+  mk('c_tenure', {type:'line', data:{labels:Object.keys(D.eda.tenure), datasets:[{data:Object.values(D.eda.tenure), borderColor:css('--red'), backgroundColor:css('--red'), tension:.3, pointRadius:5}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c => c.raw + '%'}}}, scales:{y:{beginAtZero:true}, x:{title:{display:true, text:'Tenure (months)'}}}}});
+  bar('c_login', D.eda.login, css('--red'), {title:'Churn rate (%)'});
+  bar('c_payfail', D.eda.payfail, css('--red'));
+  bar('c_country', D.eda.country, css('--red'), {h:true});
+}
+
+/* ---------- drivers ---------- */
+function drivers(){
+  bar('c_imp', D.importance, css('--red'), {h:true, unit:''});
+  bar('c_corr', D.corr, v => v > 0 ? css('--red') : css('--green'), {h:true, unit:''});
+  bar('c_tickets', D.eda.tickets, css('--red'));
+  bar('c_pm', D.eda.payment_method, css('--red'));
+}
+
+/* ---------- models ---------- */
+function models(){
+  const m = D.metrics, cols = ['Accuracy','Precision','Recall','F1-Score','ROC-AUC','CV ROC-AUC'];
+  let h = '<table><tr><th>Model</th>' + cols.map(c => '<th>' + c + '</th>').join('') + '</tr>';
+  m.forEach(r => { h += '<tr class="' + (r.Model === D.kpi.best_model ? 'best' : '') + '"><td>' + r.Model + (r.Model === D.kpi.best_model ? ' ★' : '') + '</td>' + cols.map(c => '<td>' + r[c].toFixed(3) + '</td>').join('') + '</tr>'; });
+  $('metricsTable').innerHTML = h + '</table>';
+  const pal = [css('--text'), css('--muted'), css('--amber'), css('--red'), css('--blue')];
+  mk('c_metrics', {type:'bar', data:{labels:m.map(r => r.Model), datasets:['Accuracy','Precision','Recall','F1-Score','ROC-AUC'].map((c, i) => ({label:c, data:m.map(r => r[c]), backgroundColor:pal[i], borderRadius:3}))},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom'}}, scales:{y:{min:0, max:1}}}});
+  const lc = [css('--blue'), css('--muted'), css('--amber'), css('--green'), css('--red')];
+  const ds = Object.keys(D.roc).map((n, i) => ({label:n, data:D.roc[n].fpr.map((x, j) => ({x, y:D.roc[n].tpr[j]})), borderColor:lc[i % 5], backgroundColor:lc[i % 5], pointRadius:0, borderWidth:2, tension:0}));
+  ds.push({label:'Random guess', data:[{x:0, y:0}, {x:1, y:1}], borderColor:css('--muted'), borderDash:[5, 5], pointRadius:0, borderWidth:1});
+  mk('c_roc', {type:'line', data:{datasets:ds}, options:{responsive:true, maintainAspectRatio:false, parsing:false, plugins:{legend:{position:'bottom'}},
+    scales:{x:{type:'linear', min:0, max:1, title:{display:true, text:'False positive rate'}}, y:{min:0, max:1, title:{display:true, text:'True positive rate'}}}}});
+  const c = D.confusion;
+  $('cmTitle').textContent = 'Confusion matrix: ' + D.kpi.best_model;
+  const cell = (n, good) => '<div style="background:' + (good ? 'var(--green)' : 'var(--red)') + ';color:#fff"><div class="n">' + n + '</div></div>';
+  $('cm').innerHTML = '<div class="cm"><div class="h"></div><div class="h">Predicted retained</div><div class="h">Predicted churned</div>' +
+    '<div class="h">Actually retained</div>' + cell(c[0][0], true) + cell(c[0][1], false) +
+    '<div class="h">Actually churned</div>' + cell(c[1][0], false) + cell(c[1][1], true) + '</div>';
+  const rec = c[1][1] / (c[1][0] + c[1][1]), pre = c[1][1] / (c[0][1] + c[1][1]);
+  $('cmText').innerHTML = 'The model detects <b>' + (rec * 100).toFixed(0) + '%</b> of real churners, and <b>' + (pre * 100).toFixed(0) + '%</b> of its churn warnings are correct.';
+}
+
+/* ---------- retention ---------- */
+function retention(){
+  const t = D.tiers, names = ['Low','Medium','High'];
+  mk('c_tiers', {type:'bar', data:{labels:names, datasets:[{data:names.map(n => t[n].customers), backgroundColor:[css('--green'), css('--amber'), css('--red')], borderRadius:4}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true}}}});
+  $('tierTable').innerHTML = '<table><tr><th>Tier</th><th>Customers</th><th>Avg probability</th><th>Actual churn</th><th>Monthly revenue</th></tr>' +
+    names.map(n => '<tr><td><span class="badge ' + n + '">' + n + '</span></td><td>' + fmt(t[n].customers) + '</td><td>' + t[n].avg_prob.toFixed(3) + '</td><td>' + t[n].actual_churn + '%</td><td>' + money(t[n].monthly_revenue) + '</td></tr>').join('') + '</table>';
+  const s = D.segments;
+  mk('c_seg', {type:'bar', data:{labels:s.map(x => x.segment), datasets:[{data:s.map(x => x.churn), backgroundColor:[css('--green'), css('--blue'), css('--amber'), css('--red')], borderRadius:4}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{label:c => c.raw + '%'}}}, scales:{y:{beginAtZero:true}}}});
+  $('segTable').innerHTML = '<table><tr><th>Segment</th><th>Customers</th><th>Avg watch h/week</th><th>Avg tenure (months)</th><th>Days since login</th><th>Avg fee</th><th>Avg probability</th><th>Actual churn</th></tr>' +
+    s.map(x => '<tr><td>' + x.segment + '</td><td>' + fmt(x.customers) + '</td><td>' + x.watch.toFixed(1) + '</td><td>' + x.tenure.toFixed(1) + '</td><td>' + x.login.toFixed(1) + '</td><td>$' + x.fee.toFixed(2) + '</td><td>' + x.avg_prob.toFixed(3) + '</td><td>' + x.churn + '%</td></tr>').join('') + '</table>';
+  bar('c_actions', D.actions, css('--red'), {h:true, unit:' customers'});
+  roiInit();
+}
+function roiCalc(cost, succ, mon){
+  const spend = D.roi.high_count * cost, saved = D.roi.high_fee_sum * mon * succ, net = saved - spend;
+  return {spend, saved, net, roi: spend ? net / spend * 100 : 0};
+}
+function roiUpdate(){
+  const cost = +$('r_cost').value, succ = +$('r_succ').value, mon = +$('r_mon').value;
+  $('o_cost').textContent = '$' + cost.toFixed(2); $('o_succ').textContent = Math.round(succ * 100) + '%'; $('o_mon').textContent = mon;
+  const r = roiCalc(cost, succ, mon);
+  $('roiKpis').innerHTML = [['Targeted', fmt(D.roi.high_count), ''], ['Campaign cost', money(r.spend), ''], ['Revenue saved', money(r.saved), 'green'], ['Net gain', money(r.net), r.net >= 0 ? 'green' : 'red'], ['ROI', Math.round(r.roi) + '%', r.roi >= 0 ? 'green' : 'red']]
+    .map(x => '<div class="card kpi"><div class="l">' + x[0] + '</div><div class="v ' + x[2] + '" style="font-size:20px">' + x[1] + '</div></div>').join('');
+  if (roiChart){
+    const rates = [.1,.2,.3,.4,.5,.6,.7,.8,.9];
+    roiChart.data.datasets[0].data = rates.map(q => Math.round(roiCalc(cost, q, mon).net));
+    roiChart.update();
+  }
+}
+function roiInit(){
+  $('r_cost').value = D.roi.cost; $('r_succ').value = D.roi.success; $('r_mon').value = D.roi.months;
+  const rates = [.1,.2,.3,.4,.5,.6,.7,.8,.9];
+  roiChart = mk('c_roi', {type:'line', data:{labels:rates.map(q => Math.round(q * 100) + '%'), datasets:[{label:'Net gain (USD)', data:[], borderColor:css('--green'), backgroundColor:css('--green'), tension:.25}]},
+    options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{title:{display:true, text:'Offer success rate'}}, y:{title:{display:true, text:'Net gain (USD)'}}}}});
+  ['r_cost','r_succ','r_mon'].forEach(id => $(id).oninput = roiUpdate);
+  roiUpdate();
+}
+
+/* ---------- customers ---------- */
+function customers(){
+  const draw = () => {
+    const tier = $('f_tier').value, plan = $('f_plan').value, q = $('f_q').value.trim().toLowerCase();
+    const rows = D.customers.filter(c => (tier === 'All' || c.risk === tier) && (plan === 'All' || c.subscription_type === plan) && (!q || c.customer_id.toLowerCase().includes(q)));
+    $('custCount').textContent = fmt(rows.length) + ' customers match' + (rows.length > 100 ? ' (showing the first 100)' : '');
+    $('custTable').innerHTML = '<table><tr><th>Customer</th><th>Plan</th><th>Tenure</th><th>Watch h/w</th><th>Last login</th><th>Pay fails</th><th>Tickets</th><th>Churn prob.</th><th>Tier</th><th>Segment</th><th>Recommended action</th></tr>' +
+      rows.slice(0, 100).map(c => '<tr><td>' + c.customer_id + '</td><td>' + c.subscription_type + '</td><td>' + c.tenure_months + '</td><td>' + c.avg_watch_hours_week + '</td><td>' + c.last_login_days + ' d</td><td>' + c.payment_failures + '</td><td>' + c.support_tickets + '</td><td><b>' + (c.churn_prob * 100).toFixed(1) + '%</b></td><td><span class="badge ' + c.risk + '">' + c.risk + '</span></td><td>' + c.segment + '</td><td>' + c.action + '</td></tr>').join('') + '</table>';
+  };
+  ['f_tier','f_plan'].forEach(id => $(id).onchange = draw); $('f_q').oninput = draw; draw();
+}
+
+/* ---------- what-if ---------- */
+const SL = [['tenure_months','Tenure (months)',1,72,1,12],['avg_watch_hours_week','Watch hours per week',0,45,0.5,8],['last_login_days','Days since last login',0,90,1,5],
+  ['payment_failures','Payment failures',0,5,1,0],['support_tickets','Support tickets',0,8,1,1],['recommendation_click_rate','Recommendation click rate',0,1,0.05,0.3],
+  ['genre_diversity','Genres watched',1,12,1,5],['num_profiles','Profiles on account',1,5,1,2]];
+function sigmoid(z){ return 1 / (1 + Math.exp(-z)); }
+function scoreLR(p){
+  const S = D.scorer; let z = S.intercept;
+  for (const c in S.numeric){ const q = S.numeric[c]; z += (Number(p[c]) - q.mean) / q.scale * q.coef; }
+  for (const c in S.categorical){ z += S.categorical[c][String(p[c])] || 0; }
+  return sigmoid(z);
+}
+function tierOf(p){ return p >= D.thresholds.high ? 'High' : (p >= D.thresholds.medium ? 'Medium' : 'Low'); }
+function actionOf(p, tier){
+  if (tier === 'Low') return 'Loyalty rewards and new-release alerts';
+  if (p.payment_failures >= 2) return 'Payment recovery reminder and alternate payment option';
+  if (p.last_login_days >= 20) return 'Re-engagement email with personalised titles';
+  if (p.support_tickets >= 3) return 'Priority customer-care call-back';
+  return 'Targeted discount or plan-downgrade offer';
+}
+function whatifInit(){
+  const fill = (id, arr) => { $(id).innerHTML = arr.map(v => '<option>' + v + '</option>').join(''); $(id).onchange = whatif; };
+  fill('w_plan', Object.keys(D.plan_fees)); fill('w_pay', Object.keys(D.scorer.categorical.payment_method));
+  fill('w_country', Object.keys(D.scorer.categorical.country)); fill('w_device', Object.keys(D.scorer.categorical.primary_device));
+  $('w_plan').value = 'Standard';
+  $('sliders').innerHTML = SL.map(s => '<label><span class="row"><span>' + s[1] + '</span><b id="v_' + s[0] + '">' + s[5] + '</b></span></label><input type="range" id="s_' + s[0] + '" min="' + s[2] + '" max="' + s[3] + '" step="' + s[4] + '" value="' + s[5] + '">').join('');
+  SL.forEach(s => $('s_' + s[0]).oninput = whatif);
+  whatif();
+}
+function whatif(){
+  const p = {age:30, gender:'Female', discount_used:0, downloads_per_month:4,
+    subscription_type:$('w_plan').value, payment_method:$('w_pay').value, country:$('w_country').value, primary_device:$('w_device').value};
+  p.monthly_fee = D.plan_fees[p.subscription_type];
+  SL.forEach(s => { p[s[0]] = +$('s_' + s[0]).value; $('v_' + s[0]).textContent = p[s[0]]; });
+  const pr = scoreLR(p), tier = tierOf(pr);
+  $('w_prob').textContent = (pr * 100).toFixed(1) + '%';
+  $('w_gauge').style.width = (pr * 100) + '%';
+  $('w_tier').textContent = tier; $('w_tier').className = 'badge ' + tier;
+  $('w_action').innerHTML = 'Suggested retention action: <b>' + actionOf(p, tier) + '</b>';
+}
+
+/* ---------- tabs ---------- */
+const RENDER = {overview, drivers, models, retention, customers, whatif:() => {}};
+function show(name){
+  if (!RENDER[name]) name = 'overview';
+  current = name; kill(); setDefaults();
+  TABS.forEach(t => { $('tab-' + t[0]).classList.toggle('hide', t[0] !== name); });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
+  RENDER[name]();
+  if (location.hash.slice(1) !== name) history.replaceState(null, '', '#' + name);
+}
+function init(){
+  $('subtitle').textContent = fmt(D.kpi.customers) + ' customers · best model: ' + D.kpi.best_model;
+  $('nav').innerHTML = TABS.map(t => '<button type="button" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
+  document.querySelectorAll('#nav button').forEach(b => b.onclick = () => show(b.dataset.t));
+  $('themeBtn').onclick = () => {
+    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark'; show(current);
+  };
+  whatifInit();
+  window.addEventListener('hashchange', () => show(location.hash.slice(1)));
+  show(location.hash.slice(1) || 'overview');
+}
+init();
+</script>
+</body>
+</html>
